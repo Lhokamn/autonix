@@ -25,6 +25,7 @@
           - gnupg
           - software-properties-common
           - ca-certificates
+          - vlc
         state: present
 
     - name: Configuration de Docker (Dépôt officiel)
@@ -181,3 +182,44 @@
             src: files/terminator_config
             dest: "{{ user_home }}/.config/terminator/config"
             mode: '0644'
+    
+    - name: Installation manuelle de Minecraft
+      become: false
+      block:
+        - name: Créer les dossiers locaux
+          file:
+            path: "{{ item }}"
+            state: directory
+            mode: '0755'
+          loop:
+            - "{{ user_home }}/.local/bin"
+            - "{{ user_home }}/.local/share/icons"
+            - "{{ user_home }}/.local/share/applications"
+
+        - name: Télécharger l'icône Minecraft
+          get_url:
+            url: "https://upload.wikimedia.org/wikipedia/fr/1/12/Minecraft_logo.png"
+            dest: "{{ user_home }}/.local/share/icons/minecraft.png"
+            mode: '0644'
+
+        - name: Télécharger et extraire Minecraft
+          unarchive:
+            src: https://launcher.mojang.com/download/Minecraft.tar.gz
+            dest: "{{ user_home }}/.local/bin"
+            remote_src: yes
+            extra_opts: [--strip-components=1]
+            creates: "{{ user_home }}/.local/bin/minecraft-launcher"
+
+        - name: Créer le raccourci dans le menu KDE (Gaming)
+          copy:
+            dest: "{{ user_home }}/.local/share/applications/minecraft.desktop"
+            mode: '0644'
+            content: |
+              [Desktop Entry]
+              Type=Application
+              Name=Minecraft
+              Comment=Launcher officiel Minecraft
+              Exec={{ user_home }}/.local/bin/minecraft-launcher
+              Icon={{ user_home }}/.local/share/icons/minecraft.png
+              Terminal=false
+              Categories=Game;
