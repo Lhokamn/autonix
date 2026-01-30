@@ -1,0 +1,25 @@
+" --- GESTION DES PLUGINS (vim-plug) ---
+call plug#begin('~/.vim/plugged')
+
+" Exemples de plugins utiles
+Plug 'preservim/nerdtree'           " Explorateur de fichiers (Ctrl+n)
+Plug 'vim-airline/vim-airline'      " Barre de statut stylée
+Plug 'tpope/vim-commentary'         " Commenter avec 'gcc'
+Plug 'morhetz/gruvbox'              " Thème de couleurs
+
+call plug#end()
+
+" --- CONFIGURATION PERSONNELLE ---
+set number              " Numéros de ligne
+set mouse=a             " Support souris
+syntax on               " Coloration
+
+" --- TA RÈGLE : TAB = 4 ESPACES ---
+set tabstop=4           " Une tabulation visuelle = 4 colonnes
+set softtabstop=4       " Nombre d'espaces insérés quand on appuie sur Tab
+set shiftwidth=4        " Taille de l'indentation auto
+set expandtab           " Convertit les tabulations en espaces (important !)
+
+" --- THÈME (si installé via plug) ---
+autocmd vimenter * colorscheme gruvbox
+set background=dark

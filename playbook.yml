@@ -1,0 +1,183 @@
+---
+- name: Setup Debian Workstation
+  hosts: localhost
+  connection: local
+  become: true
+
+  vars:
+    user_name: "{{ ansible_env.USER }}"
+    user_home: "{{ ansible_env.HOME }}"
+
+  tasks:
+    - name: Mise à jour du cache APT
+      apt:
+        update_cache: yes
+        upgrade: dist
+
+    - name: Installation des paquets de base
+      apt:
+        name:
+          - curl
+          - git
+          - zsh
+          - terminator
+          - flatpak
+          - gnupg
+          - software-properties-common
+          - ca-certificates
+        state: present
+
+    - name: Configuration de Docker (Dépôt officiel)
+      block:
+        - name: Ajout de la clé GPG Docker
+          apt_key:
+            url: https://download.docker.com/linux/debian/gpg
+            state: present
+        - name: Ajout du dépôt Docker
+          apt_repository:
+            repo: "deb [arch=amd64] https://download.docker.com/linux/debian {{ ansible_distribution_release }} stable"
+            state: present
+        - name: Installation Docker
+          apt:
+            name: [docker-ce, docker-ce-cli, containerd.io, docker-compose-plugin]
+            state: present
+
+    - name: Configuration de Brave Browser (Dépôt officiel)
+      block:
+        - name: Ajout de la clé GPG Brave
+          apt_key:
+            url: https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+            state: present
+        - name: Ajout du dépôt Brave
+          apt_repository:
+            repo: "deb https://brave-browser-apt-release.s3.brave.com/ stable main"
+            state: present
+        - name: Installation Brave
+          apt:
+            name: brave-browser
+            state: present
+
+    - name: Configuration de VS Code
+      block:
+        - name: Ajout de la clé Microsoft
+          apt_key:
+            url: https://packages.microsoft.com/keys/microsoft.asc
+            state: present
+        - name: Ajout du dépôt VS Code
+          apt_repository:
+            repo: "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main"
+            state: present
+        - name: Installation VS Code
+          apt:
+            name: code
+            state: present
+
+    - name: Installation de Terraform
+      block:
+        - name: Ajout de la clé HashiCorp
+          apt_key:
+            url: https://apt.releases.hashicorp.com/gpg
+            state: present
+        - name: Ajout du dépôt HashiCorp
+          apt_repository:
+            repo: "deb [arch=amd64] https://apt.releases.hashicorp.com {{ ansible_distribution_release }} main"
+            state: present
+        - name: Installation Terraform
+          apt:
+            name: terraform
+            state: present
+
+    - name: Nettoyage (Suppression Firefox et LibreOffice)
+      apt:
+        name: [firefox-esr, libreoffice-common]
+        state: absent
+        purge: yes
+
+    - name: Configuration Flatpak et Apps
+      block:
+        - name: Ajout Flathub
+          flatpak_remote:
+            name: flathub
+            state: present
+            flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+        - name: Installation Apps Flatpak
+          flatpak:
+            name:
+              - com.nextcloud.desktopclient.nextcloud
+              - org.onlyoffice.desktopeditors
+              - com.discordapp.Discord
+            state: present
+
+    - name: Installation de Joplin (Script externe)
+      shell: "wget -O - https://raw.githubusercontent.com/laurent22/joplin/dev/Joplin_install_and_update.sh | bash"
+      become: false # Joplin s'installe dans le home de l'utilisateur
+
+    - name: Configuration SSH et ZSH (Utilisateur)
+      become: false
+      block:
+        - name: Création du dossier bin local
+          file:
+            path: "{{ user_home }}/.local/bin"
+            state: directory
+
+        - name: Copie des clés SSH
+          copy:
+            src: ssh/
+            dest: "{{ user_home }}/.ssh/"
+            mode: '0600'
+
+        - name: Installation Oh My ZSH
+          shell: sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+          args:
+            creates: "{{ user_home }}/.oh-my-zsh"
+
+        - name: Installation des plugins ZSH
+          git:
+            repo: "{{ item.repo }}"
+            dest: "{{ user_home }}/.oh-my-zsh/custom/plugins/{{ item.name }}"
+          loop:
+            - { name: 'zsh-autosuggestions', repo: 'https://github.com/zsh-users/zsh-autosuggestions.git' }
+            - { name: 'zsh-syntax-highlighting', repo: 'https://github.com/zsh-users/zsh-syntax-highlighting.git' }
+            - { name: 'fast-syntax-highlighting', repo: 'https://github.com/zdharma-continuum/fast-syntax-highlighting.git' }
+
+        - name: Copie du fichier .zshrc
+          copy:
+            src: zshrc
+            dest: "{{ user_home }}/.zshrc"
+            mode: '0644'
+    
+    - name: Configuration de Vim avec vim-plug
+      become: false
+      block:
+        - name: Téléchargement de vim-plug
+          get_url:
+            url: https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+            dest: "{{ user_home }}/.vim/autoload/plug.vim"
+            mode: '0644'
+
+        - name: Copie du fichier .vimrc
+          copy:
+            src: files/vimrc
+            dest: "{{ user_home }}/.vimrc"
+            mode: '0644'
+
+        - name: Installation automatique des plugins Vim
+          shell: vim +PlugInstall +qall
+          # On ne le relance que si le dossier plugged n'existe pas
+          args:
+            creates: "{{ user_home }}/.vim/plugged"
+
+    - name: Configuration de Terminator
+      become: false
+      block:
+        - name: Créer le dossier de configuration Terminator
+          file:
+            path: "{{ user_home }}/.config/terminator"
+            state: directory
+            mode: '0755'
+
+        - name: Copier la configuration Terminator
+          copy:
+            src: files/terminator_config
+            dest: "{{ user_home }}/.config/terminator/config"
+            mode: '0644'

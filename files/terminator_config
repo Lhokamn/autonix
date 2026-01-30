@@ -1,0 +1,19 @@
+[global_config]
+  title_transmit_bg_color = "#d3d7cf"
+[keybindings]
+[profiles]
+  [[default]]
+    background_color = "#1e1e1e"
+    cursor_color = "#aaaaaa"
+    foreground_color = "#ffffff"
+    show_titlebar = False
+    font = Monospace 11
+[layouts]
+  [[default]]
+    [[[child1]]]
+      parent = window0
+      type = Terminal
+    [[[window0]]]
+      parent = ""
+      type = Window
+[plugins]
